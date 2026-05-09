@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en-US">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Account | Watches by King</title>
+  <link rel="icon" href="assets/products/watch1.jpg" />
+  <link href="https://fonts.googleapis.com/css2?family=Gudea:wght@400;700&family=Old+Standard+TT:ital,wght@0,400;0,700;1,400&family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div data-layout="header"></div>
+
+  <section class="section">
+    <div class="container narrow">
+      <div id="accountRoot"></div>
+    </div>
+  </section>
+
+  <div data-layout="footer"></div>
+
+  <script src="js/storage.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/cart.js"></script>
+  <script src="js/layout.js"></script>
+  <script>
+    (function () {
+      const root = document.getElementById('accountRoot');
+
+      function renderAccount() {
+        const u = currentUser();
+        if (u) {
+          const orders = getOrders(u.email);
+          root.innerHTML = `
+            <h1 class="section-title">My Account</h1>
+            <p class="section-sub">Signed in as <strong>${escapeHtml(u.name)}</strong> (${escapeHtml(u.email)})</p>
+            <div class="form-actions" style="justify-content:center; margin-bottom:32px;">
+              <button id="signOutBtn" class="btn btn-outline">Sign Out</button>
+            </div>
+            <h2 class="sub-heading">Your Orders</h2>
+            ${orders.length ? orders.map(o => `
+              <div class="order-card">
+                <div class="order-head">
+                  <strong>${o.id}</strong>
+                  <span>${new Date(o.placed).toLocaleDateString()}</span>
+                  <span class="badge">${o.status}</span>
+                </div>
+                <ul class="order-items">
+                  ${o.items.map(it => `<li>${escapeHtml(it.brand || '')} ${escapeHtml(it.name || '')} — ${formatPrice(it.price)}</li>`).join('')}
+                </ul>
+                <div class="order-total">Total: ${formatPrice(o.total)}</div>
+              </div>
+            `).join('') : '<p class="empty-state">You have no orders yet. <a href="shop.html">Start shopping →</a></p>'}
+          `;
+          document.getElementById('signOutBtn').onclick = () => { signOut(); window.location.reload(); };
+        } else {
+          const showSignup = location.hash === '#signup';
+          root.innerHTML = `
+            <div class="auth-tabs">
+              <button class="${showSignup ? '' : 'active'}" data-tab="signin">Sign In</button>
+              <button class="${showSignup ? 'active' : ''}" data-tab="signup">Create Account</button>
+            </div>
+
+            <form class="contact-form auth-form" id="signinForm" ${showSignup ? 'hidden' : ''}>
+              <h2 class="sub-heading">Sign In</h2>
+              <label>Email<input type="email" name="email" required /></label>
+              <label>Password<input type="password" name="password" required /></label>
+              <button class="btn btn-primary" type="submit">Sign In</button>
+              <p class="form-note" id="signinNote"></p>
+            </form>
+
+            <form class="contact-form auth-form" id="signupForm" ${showSignup ? '' : 'hidden'}>
+              <h2 class="sub-heading">Create Account</h2>
+              <label>Name<input type="text" name="name" required /></label>
+              <label>Email<input type="email" name="email" required /></label>
+              <label>Password<input type="password" name="password" required minlength="6" /></label>
+              <button class="btn btn-primary" type="submit">Create Account</button>
+              <p class="form-note" id="signupNote"></p>
+            </form>
+          `;
+
+          root.querySelectorAll('.auth-tabs button').forEach(btn => {
+            btn.onclick = () => {
+              const t = btn.dataset.tab;
+              root.querySelectorAll('.auth-tabs button').forEach(b => b.classList.toggle('active', b === btn));
+              document.getElementById('signinForm').hidden = t !== 'signin';
+              document.getElementById('signupForm').hidden = t !== 'signup';
+            };
+          });
+
+          document.getElementById('signinForm').onsubmit = async (e) => {
+            e.preventDefault();
+            const f = e.target;
+            try {
+              await signIn({ email: f.email.value, password: f.password.value });
+              window.location.reload();
+            } catch (err) {
+              document.getElementById('signinNote').textContent = err.message;
+            }
+          };
+          document.getElementById('signupForm').onsubmit = async (e) => {
+            e.preventDefault();
+            const f = e.target;
+            try {
+              await signUp({ name: f.name.value, email: f.email.value, password: f.password.value });
+              window.location.reload();
+            } catch (err) {
+              document.getElementById('signupNote').textContent = err.message;
+            }
+          };
+        }
+      }
+
+      function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+      function formatPrice(p){if(p==null||p==='')return 'Inquire';const n=Number(p);return Number.isFinite(n)?'$'+n.toLocaleString():String(p);}
+
+      renderAccount();
+    })();
+  </script>
+</body>
+</html>

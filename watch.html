@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en-US">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Watch | Watches by King</title>
+  <link rel="icon" href="assets/products/watch1.jpg" />
+  <link href="https://fonts.googleapis.com/css2?family=Gudea:wght@400;700&family=Old+Standard+TT:ital,wght@0,400;0,700;1,400&family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div data-layout="header"></div>
+
+  <section class="section">
+    <div class="container">
+      <a href="shop.html" class="link-arrow">← Back to Shop</a>
+      <div id="watchDetail" class="watch-detail"></div>
+    </div>
+  </section>
+
+  <div data-layout="footer"></div>
+
+  <script src="js/storage.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/cart.js"></script>
+  <script src="js/layout.js"></script>
+  <script>
+    (async function () {
+      const id = new URLSearchParams(location.search).get('id');
+      const watches = await loadWatches();
+      const w = watches.find(x => x.id === id);
+      const root = document.getElementById('watchDetail');
+      if (!w) {
+        root.innerHTML = '<p class="empty-state">Watch not found.</p>';
+        return;
+      }
+      const price = (w.price == null || w.price === '') ? 'Inquire' :
+        (Number.isFinite(Number(w.price)) ? '$' + Number(w.price).toLocaleString() : w.price);
+      root.innerHTML = `
+        <div class="two-col">
+          <div class="img-col">
+            <img src="${w.image || 'assets/products/watch1.jpg'}" alt="${escapeAttr(w.name)}" />
+          </div>
+          <div class="text-col">
+            <div class="product-brand">${escapeHtml(w.brand || '')}</div>
+            <h1 class="watch-name">${escapeHtml(w.name || '')}</h1>
+            <div class="watch-price">${price}</div>
+            ${w.refNumber ? `<p><strong>Reference:</strong> ${escapeHtml(w.refNumber)}</p>` : ''}
+            ${w.year ? `<p><strong>Year:</strong> ${escapeHtml(String(w.year))}</p>` : ''}
+            ${w.condition ? `<p><strong>Condition:</strong> ${escapeHtml(w.condition)}</p>` : ''}
+            ${w.boxPapers ? `<p><strong>Box & Papers:</strong> ${escapeHtml(w.boxPapers)}</p>` : ''}
+            <p class="watch-desc">${escapeHtml(w.description || '')}</p>
+            <div class="form-actions">
+              <button id="addBtn" class="btn btn-primary">Add to Cart</button>
+              <a href="index.html#contact" class="btn btn-outline">Inquire</a>
+            </div>
+            <p id="addedNote" class="form-note"></p>
+          </div>
+        </div>
+      `;
+      document.getElementById('addBtn').onclick = () => {
+        const ok = addToCart(w.id);
+        document.getElementById('addedNote').textContent = ok
+          ? 'Added to cart.'
+          : 'Already in your cart.';
+      };
+      function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+      function escapeAttr(s){return escapeHtml(s);}
+    })();
+  </script>
+</body>
+</html>

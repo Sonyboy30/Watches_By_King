@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en-US">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Cart | Watches by King</title>
+  <link rel="icon" href="assets/products/watch1.jpg" />
+  <link href="https://fonts.googleapis.com/css2?family=Gudea:wght@400;700&family=Old+Standard+TT:ital,wght@0,400;0,700;1,400&family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div data-layout="header"></div>
+
+  <section class="section">
+    <div class="container">
+      <h1 class="section-title">Your Cart</h1>
+      <div id="cartRoot"></div>
+    </div>
+  </section>
+
+  <div data-layout="footer"></div>
+
+  <script src="js/storage.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/cart.js"></script>
+  <script src="js/layout.js"></script>
+  <script>
+    (async function () {
+      const root = document.getElementById('cartRoot');
+      const cartIds = getCart();
+      const watches = await loadWatches();
+      const items = cartIds.map(id => watches.find(w => w.id === id)).filter(Boolean);
+
+      function priceNum(p){const n=Number(p);return Number.isFinite(n)?n:0;}
+      function fmt(p){if(p==null||p==='')return 'Inquire';const n=Number(p);return Number.isFinite(n)?'$'+n.toLocaleString():String(p);}
+      function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+
+      function render() {
+        if (!items.length) {
+          root.innerHTML = '<p class="empty-state">Your cart is empty. <a href="shop.html">Browse the collection →</a></p>';
+          return;
+        }
+        const total = items.reduce((s, w) => s + priceNum(w.price), 0);
+        root.innerHTML = `
+          <div class="cart-list">
+            ${items.map(w => `
+              <div class="cart-item">
+                <img src="${w.image || 'assets/products/watch1.jpg'}" alt="" />
+                <div class="cart-item-body">
+                  <div class="product-brand">${escapeHtml(w.brand || '')}</div>
+                  <div class="product-name">${escapeHtml(w.name || '')}</div>
+                  <div class="product-price">${fmt(w.price)}</div>
+                </div>
+                <button class="btn btn-outline btn-sm" data-remove="${w.id}">Remove</button>
+              </div>
+            `).join('')}
+          </div>
+          <div class="cart-total">Total: <strong>${fmt(total)}</strong></div>
+          <div class="form-actions">
+            <a href="checkout.html" class="btn btn-primary">Proceed to Checkout</a>
+            <a href="shop.html" class="btn btn-outline">Continue Shopping</a>
+          </div>
+        `;
+        root.querySelectorAll('[data-remove]').forEach(b => {
+          b.onclick = () => { removeFromCart(b.dataset.remove); window.location.reload(); };
+        });
+      }
+      render();
+    })();
+  </script>
+</body>
+</html>

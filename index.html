@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en-US">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Skip The Wait for Luxury Watches | Watches By King, Dallas</title>
+  <meta name="description" content="Explore our exclusive collection of new and pre-owned Luxury Watches featuring renowned brands like Rolex, Panerai, Omega, Patek Philippe, and Audemars Piguet." />
+  <link rel="icon" href="assets/products/watch1.jpg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Gudea:wght@400;700&family=Old+Standard+TT:ital,wght@0,400;0,700;1,400&family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div data-layout="header"></div>
+
+  <!-- Hero -->
+  <section id="top" class="hero">
+    <div class="hero-overlay"></div>
+    <div class="hero-content">
+      <h1>Discover Your Perfect Timepiece</h1>
+      <p>Browse our collection of luxury men's and ladies' watches.</p>
+      <a href="shop.html" class="btn btn-primary">Shop Now</a>
+    </div>
+  </section>
+
+  <section class="section section-tinted">
+    <div class="container"><h2 class="section-title">Why Choose Watches by King</h2></div>
+  </section>
+
+  <section class="section" id="about">
+    <div class="container two-col">
+      <div class="text-col">
+        <h2 class="section-title left">High Quality Timepieces</h2>
+        <p>Watches by King was founded out of a true passion for luxury watches after our founder never quite found the perfect place to buy and sell his collection of luxury timepieces. We promote excellent service alongside competitive prices. Watches by King also offers revolutionary buy-back programs, allowing those who desire to trade in and out of luxury watches an easy, cost-effective and seamless solution.</p>
+      </div>
+      <div class="img-col"><img src="assets/about.jpg" alt="Luxury watch on display" /></div>
+    </div>
+  </section>
+
+  <section class="section section-tinted" id="sourcing">
+    <div class="container two-col reverse">
+      <div class="img-col"><img src="assets/sourcing.jpg" alt="Sourcing rare timepieces" /></div>
+      <div class="text-col">
+        <h2 class="section-title left">Sourcing</h2>
+        <p>Have you been searching for that unique watch for a long time? Let us do the hard work and source that piece for your special occasion. Contact us below with your information and the piece you are looking for, and we will get back to you as soon as possible.</p>
+        <a href="#contact" class="btn btn-outline">Contact Us</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="gallery">
+    <div class="container">
+      <h2 class="section-title">Watches: A Wearable Investment</h2>
+      <div class="carousel">
+        <button class="carousel-btn prev" aria-label="Previous">&#10094;</button>
+        <div class="carousel-track">
+          <div class="carousel-slide active"><img src="assets/hero.jpg" alt="" /></div>
+          <div class="carousel-slide"><img src="assets/about.jpg" alt="" /></div>
+          <div class="carousel-slide"><img src="assets/sourcing.jpg" alt="" /></div>
+          <div class="carousel-slide"><img src="assets/gallery1.jpg" alt="" /></div>
+          <div class="carousel-slide"><img src="assets/gallery2.jpg" alt="" /></div>
+        </div>
+        <button class="carousel-btn next" aria-label="Next">&#10095;</button>
+        <div class="carousel-counter"><span id="slideNum">1</span>/<span id="slideTotal">5</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section-dark" id="newsletter">
+    <div class="container narrow">
+      <h2 class="section-title light">Subscribe</h2>
+      <p class="light">Free insured shipping on your first purchase when you sign up for our newsletter!</p>
+      <form class="newsletter-form" onsubmit="event.preventDefault(); this.querySelector('button').textContent='Thank you!';">
+        <input type="email" placeholder="Email" required />
+        <button type="submit" class="btn btn-primary">Sign up</button>
+      </form>
+    </div>
+  </section>
+
+  <section class="section" id="contact">
+    <div class="container">
+      <h2 class="section-title">Contact Us</h2>
+      <p class="section-sub">Please reach out with any questions or concerns regarding buying, selling or trading.</p>
+      <div class="two-col contact-grid">
+        <div class="text-col">
+          <h3 class="sub-heading">Watches by King</h3>
+          <p>3811 Turtle Creek Boulevard<br />Dallas, Texas 75219, United States</p>
+          <p><a href="mailto:king@watchesbyking.com">king@watchesbyking.com</a></p>
+          <p><a href="https://www.instagram.com/watchesbyking" target="_blank" rel="noopener">Instagram @watchesbyking</a></p>
+          <p><a href="https://www.google.com/maps/search/?api=1&query=3811+Turtle+Creek+Boulevard+Dallas+TX+75219" target="_blank" rel="noopener" class="link-arrow">Get directions →</a></p>
+        </div>
+        <form class="contact-form" id="contactForm">
+          <h3 class="sub-heading">Drop us a line!</h3>
+          <label>Name<input type="text" name="name" /></label>
+          <label>Email*<input type="email" name="email" required /></label>
+          <label>Message<textarea name="message" rows="4"></textarea></label>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Send</button>
+            <button type="reset" class="btn btn-outline">Cancel</button>
+          </div>
+          <p class="form-note" id="contactNote"></p>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section-tinted" id="policy">
+    <div class="container narrow">
+      <h2 class="section-title">Return Policy</h2>
+      <p>Our return policy at Watches by King includes a 24-Hour Return, dependant on the watch being not as described. An example of our policy would be a watch being in significantly worse condition than described. In this case, you have 24 hours to initiate the return with your full refund being sent upon arrival of the watch back to us. This is after confirmation on our end that the watch was not described and is in the same condition as it was sent to the client in. In this case, the full refund would be sent via wire transfer.</p>
+    </div>
+  </section>
+
+  <div data-layout="footer"></div>
+
+  <script src="js/storage.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/cart.js"></script>
+  <script src="js/layout.js"></script>
+  <script src="script.js"></script>
+  <script>
+    // Save contact-form messages so the owner can see them in admin
+    document.getElementById('contactForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const f = e.target;
+      const msg = {
+        id: 'MSG-' + Date.now().toString(36).toUpperCase(),
+        name: f.name.value, email: f.email.value, message: f.message.value,
+        when: Date.now(),
+      };
+      const list = JSON.parse(localStorage.getItem('wbk_messages') || '[]');
+      list.push(msg);
+      localStorage.setItem('wbk_messages', JSON.stringify(list));
+      document.getElementById('contactNote').textContent = 'Thanks — we will be in touch.';
+      f.reset();
+    });
+  </script>
+</body>
+</html>

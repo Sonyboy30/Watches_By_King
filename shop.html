@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en-US">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Shop | Watches by King</title>
+  <link rel="icon" href="assets/products/watch1.jpg" />
+  <link href="https://fonts.googleapis.com/css2?family=Gudea:wght@400;700&family=Old+Standard+TT:ital,wght@0,400;0,700;1,400&family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div data-layout="header"></div>
+
+  <section class="section">
+    <div class="container">
+      <h1 class="section-title">The Collection</h1>
+      <p class="section-sub">Browse our curated luxury timepieces.</p>
+
+      <div class="shop-toolbar">
+        <input type="search" id="searchInput" placeholder="Search by brand or model..." />
+        <select id="brandFilter">
+          <option value="">All brands</option>
+        </select>
+      </div>
+
+      <div id="watchGrid" class="products-grid"></div>
+      <p id="emptyState" class="empty-state" hidden>No watches available right now. Please check back soon.</p>
+    </div>
+  </section>
+
+  <div data-layout="footer"></div>
+
+  <script src="js/storage.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/cart.js"></script>
+  <script src="js/layout.js"></script>
+  <script>
+    (async function () {
+      const grid = document.getElementById('watchGrid');
+      const empty = document.getElementById('emptyState');
+      const search = document.getElementById('searchInput');
+      const brandSel = document.getElementById('brandFilter');
+      let watches = await loadWatches();
+
+      // Populate brand filter
+      const brands = [...new Set(watches.map(w => w.brand).filter(Boolean))].sort();
+      brands.forEach(b => {
+        const o = document.createElement('option');
+        o.value = b; o.textContent = b;
+        brandSel.appendChild(o);
+      });
+
+      function render() {
+        const q = search.value.trim().toLowerCase();
+        const b = brandSel.value;
+        const filtered = watches.filter(w =>
+          (!b || w.brand === b) &&
+          (!q || (w.brand + ' ' + w.name).toLowerCase().includes(q))
+        );
+        if (!filtered.length) {
+          grid.innerHTML = '';
+          empty.hidden = false;
+          empty.textContent = watches.length
+            ? 'No watches match your search.'
+            : 'No watches available right now. Please check back soon.';
+          return;
+        }
+        empty.hidden = true;
+        grid.innerHTML = filtered.map(w => `
+          <a class="product" href="watch.html?id=${encodeURIComponent(w.id)}">
+            <div class="product-img" style="background-image:url('${w.image || 'assets/products/watch1.jpg'}')"></div>
+            <div class="product-body">
+              <div class="product-brand">${escapeHtml(w.brand || '')}</div>
+              <div class="product-name">${escapeHtml(w.name || '')}</div>
+              <div class="product-price">${formatPrice(w.price)}</div>
+            </div>
+          </a>
+        `).join('');
+      }
+
+      function escapeHtml(s) {
+        return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+      }
+      function formatPrice(p) {
+        if (p == null || p === '') return 'Inquire';
+        const n = Number(p);
+        return Number.isFinite(n) ? '$' + n.toLocaleString() : String(p);
+      }
+
+      search.addEventListener('input', render);
+      brandSel.addEventListener('change', render);
+      render();
+    })();
+  </script>
+</body>
+</html>

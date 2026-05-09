@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en-US">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Owner Admin | Watches by King</title>
+  <link rel="icon" href="assets/products/watch1.jpg" />
+  <link href="https://fonts.googleapis.com/css2?family=Gudea:wght@400;700&family=Old+Standard+TT:ital,wght@0,400;0,700;1,400&family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div data-layout="header"></div>
+
+  <section class="section">
+    <div class="container">
+      <div id="adminRoot"></div>
+    </div>
+  </section>
+
+  <div data-layout="footer"></div>
+
+  <script src="js/storage.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/cart.js"></script>
+  <script src="js/layout.js"></script>
+  <script>
+    // Owner login: default password is "kingwbk2025" — change it from the dashboard
+    // after first sign-in. The hash is stored in localStorage under wbk_owner_hash.
+    (async function () {
+      const root = document.getElementById('adminRoot');
+
+      // Derive the actual default hash so out-of-the-box login works
+      const DEFAULT_PASSWORD = 'kingwbk2025';
+      const defaultHash = await sha256(DEFAULT_PASSWORD);
+      const storedHash = localStorage.getItem('wbk_owner_hash') || defaultHash;
+      const sessionKey = 'wbk_owner_session';
+
+      function isOwnerSignedIn() {
+        return sessionStorage.getItem(sessionKey) === '1';
+      }
+
+      function renderLogin(msg) {
+        root.innerHTML = `
+          <div class="narrow" style="margin:0 auto; max-width:480px;">
+            <h1 class="section-title">Owner Access</h1>
+            <p class="section-sub">Sign in to manage inventory and orders.</p>
+            <form class="contact-form" id="ownerLoginForm">
+              <label>Password<input type="password" name="password" required autofocus /></label>
+              <button type="submit" class="btn btn-primary">Sign In</button>
+              <p class="form-note" id="loginErr">${msg || ''}</p>
+            </form>
+            <p class="form-note" style="text-align:center; margin-top:32px;">
+              Default password: <code>kingwbk2025</code> — change it from the dashboard after signing in.
+            </p>
+          </div>
+        `;
+        document.getElementById('ownerLoginForm').onsubmit = async (e) => {
+          e.preventDefault();
+          const pw = e.target.password.value;
+          const h = await sha256(pw);
+          if (h === storedHash) {
+            sessionStorage.setItem(sessionKey, '1');
+            renderDashboard();
+          } else {
+            document.getElementById('loginErr').textContent = 'Incorrect password.';
+          }
+        };
+      }
+
+      async function renderDashboard() {
+        const watches = await loadWatches();
+        const draft = hasWatchesDraft();
+        const messages = JSON.parse(localStorage.getItem('wbk_messages') || '[]');
+        const allOrders = Storage.get('all_orders', []);
+
+        root.innerHTML = `
+          <div class="admin-head">
+            <h1 class="section-title left" style="margin:0;">Owner Dashboard</h1>
+            <div class="admin-head-actions">
+              <button id="changePwBtn" class="btn btn-outline btn-sm">Change Password</button>
+              <button id="logoutBtn" class="btn btn-outline btn-sm">Sign Out</button>
+            </div>
+          </div>
+
+          <nav class="admin-tabs">
+            <button data-tab="inventory" class="active">Inventory (${watches.length})</button>
+            <button data-tab="orders">Orders (${allOrders.length})</button>
+            <button data-tab="messages">Messages (${messages.length})</button>
+            <button data-tab="export">Export / Import</button>
+          </nav>
+
+          <div data-panel="inventory" class="admin-panel">
+            <div class="admin-grid">
+              <div>
+                <h2 class="sub-heading">Add a Watch</h2>
+                <form class="contact-form" id="watchForm">
+                  <label>Brand*<input type="text" name="brand" required placeholder="Rolex" /></label>
+                  <label>Model / Name*<input type="text" name="name" required placeholder="Submariner Date" /></label>
+                  <label>Reference Number<input type="text" name="refNumber" placeholder="126610LN" /></label>
+                  <label>Year<input type="text" name="year" placeholder="2023" /></label>
+                  <label>Condition<input type="text" name="condition" placeholder="Excellent / Like New" /></label>
+                  <label>Box & Papers<input type="text" name="boxPapers" placeholder="Full set" /></label>
+                  <label>Price (USD, leave blank for "Inquire")<input type="number" name="price" min="0" step="any" placeholder="14500" /></label>
+                  <label>Photo<input type="file" name="photo" accept="image/*" /></label>
+                  <label>Or Photo URL<input type="text" name="imageUrl" placeholder="assets/products/your-image.jpg" /></label>
+                  <label>Description<textarea name="description" rows="3" placeholder="41mm, black dial, stainless steel..."></textarea></label>
+                  <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">Add Watch</button>
+                    <button type="reset" class="btn btn-outline">Clear</button>
+                  </div>
+                  <p class="form-note" id="watchFormNote"></p>
+                </form>
+              </div>
+              <div>
+                <h2 class="sub-heading">Current Inventory</h2>
+                ${draft ? '<p class="draft-warn">⚠ You have unsaved changes. Use the Export tab to download <code>watches.json</code> and commit it to your repo.</p>' : ''}
+                <div id="adminInventory" class="admin-list"></div>
+              </div>
+            </div>
+          </div>
+
+          <div data-panel="orders" class="admin-panel" hidden>
+            <h2 class="sub-heading">All Orders</h2>
+            <div id="adminOrders"></div>
+          </div>
+
+          <div data-panel="messages" class="admin-panel" hidden>
+            <h2 class="sub-heading">Contact Form Messages</h2>
+            <div id="adminMessages"></div>
+          </div>
+
+          <div data-panel="export" class="admin-panel" hidden>
+            <h2 class="sub-heading">Export / Import Inventory</h2>
+            <p>To make new watches visible to <em>everyone</em> visiting the live site, you must replace <code>watches.json</code> in your GitHub repository with the exported file.</p>
+            <div class="form-actions">
+              <button id="exportBtn" class="btn btn-primary">Download watches.json</button>
+              <button id="copyBtn" class="btn btn-outline">Copy JSON to Clipboard</button>
+              <label class="btn btn-outline" style="cursor:pointer;">
+                Import JSON File
+                <input type="file" id="importFile" accept="application/json,.json" hidden />
+              </label>
+              <button id="resetDraftBtn" class="btn btn-outline">Reset to watches.json</button>
+            </div>
+            <p class="form-note" id="exportNote"></p>
+            <details style="margin-top:24px;">
+              <summary>Preview JSON</summary>
+              <pre id="jsonPreview" class="json-preview"></pre>
+            </details>
+          </div>
+        `;
+
+        // Tab switching
+        root.querySelectorAll('.admin-tabs button').forEach(btn => {
+          btn.onclick = () => {
+            root.querySelectorAll('.admin-tabs button').forEach(b => b.classList.toggle('active', b === btn));
+            root.querySelectorAll('[data-panel]').forEach(p => {
+              p.hidden = p.dataset.panel !== btn.dataset.tab;
+            });
+          };
+        });
+
+        document.getElementById('logoutBtn').onclick = () => {
+          sessionStorage.removeItem(sessionKey);
+          renderLogin();
+        };
+
+        document.getElementById('changePwBtn').onclick = async () => {
+          const cur = prompt('Enter your current password:');
+          if (!cur) return;
+          if (await sha256(cur) !== storedHash) { alert('Incorrect.'); return; }
+          const np = prompt('Enter new password (min 6 chars):');
+          if (!np || np.length < 6) { alert('Too short.'); return; }
+          const np2 = prompt('Confirm new password:');
+          if (np !== np2) { alert('Did not match.'); return; }
+          localStorage.setItem('wbk_owner_hash', await sha256(np));
+          alert('Password updated.');
+          window.location.reload();
+        };
+
+        // ============ Inventory ============
+        let inv = [...watches];
+
+        function renderInv() {
+          const el = document.getElementById('adminInventory');
+          if (!inv.length) { el.innerHTML = '<p class="empty-state">No watches yet — add one with the form.</p>'; return; }
+          el.innerHTML = inv.map((w, i) => `
+            <div class="admin-row">
+              <img src="${w.image || 'assets/products/watch1.jpg'}" alt="" />
+              <div>
+                <div class="product-brand">${escapeHtml(w.brand || '')}</div>
+                <div class="product-name">${escapeHtml(w.name || '')}</div>
+                <div class="product-price">${fmt(w.price)}</div>
+              </div>
+              <div class="admin-row-actions">
+                <button class="btn btn-outline btn-sm" data-edit="${i}">Edit</button>
+                <button class="btn btn-outline btn-sm" data-del="${i}">Delete</button>
+              </div>
+            </div>
+          `).join('');
+          el.querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
+            if (!confirm('Remove this watch?')) return;
+            inv.splice(Number(b.dataset.del), 1);
+            saveWatchesDraft(inv); renderInv(); refreshHeaders();
+          });
+          el.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => loadIntoForm(Number(b.dataset.edit)));
+        }
+
+        let editingIndex = -1;
+        function loadIntoForm(i) {
+          editingIndex = i;
+          const w = inv[i];
+          const f = document.getElementById('watchForm');
+          f.brand.value = w.brand || '';
+          f.name.value = w.name || '';
+          f.refNumber.value = w.refNumber || '';
+          f.year.value = w.year || '';
+          f.condition.value = w.condition || '';
+          f.boxPapers.value = w.boxPapers || '';
+          f.price.value = w.price || '';
+          f.imageUrl.value = w.image || '';
+          f.description.value = w.description || '';
+          document.getElementById('watchFormNote').textContent = 'Editing existing watch — submit to save changes.';
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        document.getElementById('watchForm').onsubmit = async (e) => {
+          e.preventDefault();
+          const f = e.target;
+          let imageData = f.imageUrl.value.trim();
+          const photo = f.photo.files[0];
+          if (photo) {
+            imageData = await fileToDataURL(photo);
+          }
+          const watch = {
+            id: editingIndex >= 0 ? inv[editingIndex].id : 'w_' + Date.now().toString(36),
+            brand: f.brand.value.trim(),
+            name: f.name.value.trim(),
+            refNumber: f.refNumber.value.trim(),
+            year: f.year.value.trim(),
+            condition: f.condition.value.trim(),
+            boxPapers: f.boxPapers.value.trim(),
+            price: f.price.value === '' ? '' : Number(f.price.value),
+            image: imageData || 'assets/products/watch1.jpg',
+            description: f.description.value.trim(),
+          };
+          if (editingIndex >= 0) inv[editingIndex] = watch;
+          else inv.unshift(watch);
+          editingIndex = -1;
+          saveWatchesDraft(inv);
+          f.reset();
+          document.getElementById('watchFormNote').textContent = 'Saved. Remember to export & commit watches.json to publish.';
+          renderInv(); refreshHeaders();
+        };
+
+        function refreshHeaders() {
+          const tab = root.querySelector('.admin-tabs button[data-tab="inventory"]');
+          if (tab) tab.textContent = `Inventory (${inv.length})`;
+          // Add draft warning if missing
+          const warn = root.querySelector('.draft-warn');
+          if (hasWatchesDraft() && !warn) {
+            const target = document.getElementById('adminInventory');
+            target.insertAdjacentHTML('beforebegin', '<p class="draft-warn">⚠ You have unsaved changes. Use the Export tab to download <code>watches.json</code> and commit it to your repo.</p>');
+          }
+        }
+        renderInv();
+
+        // ============ Orders ============
+        const ordersEl = document.getElementById('adminOrders');
+        if (!allOrders.length) ordersEl.innerHTML = '<p class="empty-state">No orders yet.</p>';
+        else ordersEl.innerHTML = allOrders.slice().reverse().map(o => `
+          <div class="order-card">
+            <div class="order-head">
+              <strong>${o.id}</strong>
+              <span>${new Date(o.placed).toLocaleString()}</span>
+              <span class="badge">${o.status}</span>
+            </div>
+            <p><strong>${escapeHtml(o.customerName || '')}</strong> — <a href="mailto:${escapeHtml(o.customer)}">${escapeHtml(o.customer)}</a></p>
+            <ul class="order-items">
+              ${o.items.map(it => `<li>${escapeHtml(it.brand || '')} ${escapeHtml(it.name || '')} — ${fmt(it.price)}</li>`).join('')}
+            </ul>
+            ${o.shipping ? `<p class="ship-info">Ship to: ${escapeHtml(o.shipping.name)}, ${escapeHtml(o.shipping.address)}, ${escapeHtml(o.shipping.city)}, ${escapeHtml(o.shipping.state || '')} ${escapeHtml(o.shipping.postal)}, ${escapeHtml(o.shipping.country)}${o.shipping.phone ? ' · ' + escapeHtml(o.shipping.phone) : ''}</p>` : ''}
+            ${o.contactNote ? `<p><em>Note: ${escapeHtml(o.contactNote)}</em></p>` : ''}
+            <div class="order-total">Total: ${fmt(o.total)}</div>
+          </div>
+        `).join('');
+
+        // ============ Messages ============
+        const msgEl = document.getElementById('adminMessages');
+        if (!messages.length) msgEl.innerHTML = '<p class="empty-state">No messages yet.</p>';
+        else msgEl.innerHTML = messages.slice().reverse().map(m => `
+          <div class="order-card">
+            <div class="order-head">
+              <strong>${escapeHtml(m.name || '(no name)')}</strong>
+              <span>${new Date(m.when).toLocaleString()}</span>
+            </div>
+            <p><a href="mailto:${escapeHtml(m.email)}">${escapeHtml(m.email)}</a></p>
+            <p>${escapeHtml(m.message || '')}</p>
+          </div>
+        `).join('');
+
+        // ============ Export / Import ============
+        const previewEl = document.getElementById('jsonPreview');
+        function refreshPreview() {
+          previewEl.textContent = JSON.stringify(inv, null, 2);
+        }
+        refreshPreview();
+
+        document.getElementById('exportBtn').onclick = () => {
+          refreshPreview();
+          const blob = new Blob([JSON.stringify(inv, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url; a.download = 'watches.json';
+          document.body.appendChild(a); a.click(); a.remove();
+          URL.revokeObjectURL(url);
+          document.getElementById('exportNote').textContent = 'Downloaded. Replace watches.json in your repo with this file.';
+        };
+        document.getElementById('copyBtn').onclick = async () => {
+          await navigator.clipboard.writeText(JSON.stringify(inv, null, 2));
+          document.getElementById('exportNote').textContent = 'Copied to clipboard.';
+        };
+        document.getElementById('importFile').onchange = (e) => {
+          const f = e.target.files[0]; if (!f) return;
+          const r = new FileReader();
+          r.onload = () => {
+            try {
+              const parsed = JSON.parse(r.result);
+              if (!Array.isArray(parsed)) throw new Error('Not an array.');
+              inv = parsed;
+              saveWatchesDraft(inv);
+              renderInv(); refreshPreview(); refreshHeaders();
+              document.getElementById('exportNote').textContent = 'Imported ' + parsed.length + ' watches.';
+            } catch (err) { alert('Invalid JSON: ' + err.message); }
+          };
+          r.readAsText(f);
+        };
+        document.getElementById('resetDraftBtn').onclick = async () => {
+          if (!confirm('Discard all unsaved changes and reload the published watches.json?')) return;
+          clearWatchesDraft();
+          window.location.reload();
+        };
+      }
+
+      function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+      function fmt(p){if(p==null||p==='')return 'Inquire';const n=Number(p);return Number.isFinite(n)?'$'+n.toLocaleString():String(p);}
+      function fileToDataURL(file) {
+        return new Promise((res, rej) => {
+          const r = new FileReader();
+          r.onload = () => res(r.result);
+          r.onerror = rej;
+          r.readAsDataURL(file);
+        });
+      }
+
+      if (isOwnerSignedIn()) renderDashboard();
+      else renderLogin();
+    })();
+  </script>
+</body>
+</html>

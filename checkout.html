@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en-US">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Checkout | Watches by King</title>
+  <link rel="icon" href="assets/products/watch1.jpg" />
+  <link href="https://fonts.googleapis.com/css2?family=Gudea:wght@400;700&family=Old+Standard+TT:ital,wght@0,400;0,700;1,400&family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div data-layout="header"></div>
+
+  <section class="section">
+    <div class="container narrow">
+      <h1 class="section-title">Checkout</h1>
+      <div id="checkoutRoot"></div>
+    </div>
+  </section>
+
+  <div data-layout="footer"></div>
+
+  <script src="js/storage.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/cart.js"></script>
+  <script src="js/layout.js"></script>
+  <script>
+    (async function () {
+      const root = document.getElementById('checkoutRoot');
+      const u = currentUser();
+      if (!u) {
+        root.innerHTML = `<p class="empty-state">Please <a href="account.html">sign in</a> or <a href="account.html#signup">create an account</a> to continue.</p>`;
+        return;
+      }
+      const cartIds = getCart();
+      const watches = await loadWatches();
+      const items = cartIds.map(id => watches.find(w => w.id === id)).filter(Boolean);
+      if (!items.length) {
+        root.innerHTML = `<p class="empty-state">Your cart is empty. <a href="shop.html">Start shopping →</a></p>`;
+        return;
+      }
+      function priceNum(p){const n=Number(p);return Number.isFinite(n)?n:0;}
+      function fmt(p){if(p==null||p==='')return 'Inquire';const n=Number(p);return Number.isFinite(n)?'$'+n.toLocaleString():String(p);}
+      function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+      const total = items.reduce((s, w) => s + priceNum(w.price), 0);
+
+      root.innerHTML = `
+        <div class="checkout-summary">
+          <h2 class="sub-heading">Order Summary</h2>
+          <ul class="order-items">
+            ${items.map(w => `<li>${escapeHtml(w.brand || '')} ${escapeHtml(w.name || '')} — ${fmt(w.price)}</li>`).join('')}
+          </ul>
+          <div class="cart-total">Total: <strong>${fmt(total)}</strong></div>
+        </div>
+
+        <form class="contact-form" id="checkoutForm" style="margin-top:32px;">
+          <h2 class="sub-heading">Shipping & Contact</h2>
+          <label>Full Name<input type="text" name="name" value="${escapeHtml(u.name)}" required /></label>
+          <label>Email<input type="email" name="email" value="${escapeHtml(u.email)}" required /></label>
+          <label>Phone<input type="tel" name="phone" /></label>
+          <label>Address<input type="text" name="address" required /></label>
+          <label>City<input type="text" name="city" required /></label>
+          <label>State / Region<input type="text" name="state" /></label>
+          <label>Postal Code<input type="text" name="postal" required /></label>
+          <label>Country<input type="text" name="country" value="United States" required /></label>
+          <label>Notes (optional)<textarea name="notes" rows="3" placeholder="Anything we should know?"></textarea></label>
+          <p class="form-note">Payment is handled directly with the seller via wire transfer once your order is reviewed.</p>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Place Order</button>
+            <a href="cart.html" class="btn btn-outline">Back to Cart</a>
+          </div>
+        </form>
+      `;
+
+      document.getElementById('checkoutForm').onsubmit = (e) => {
+        e.preventDefault();
+        const f = e.target;
+        const shipping = {
+          name: f.name.value, email: f.email.value, phone: f.phone.value,
+          address: f.address.value, city: f.city.value, state: f.state.value,
+          postal: f.postal.value, country: f.country.value,
+        };
+        const order = placeOrder({ user: u, items, shipping, contactNote: f.notes.value });
+        root.innerHTML = `
+          <div class="confirmation">
+            <h2 class="section-title">Thank you!</h2>
+            <p>Your order <strong>${order.id}</strong> has been received. We will contact you at <strong>${escapeHtml(shipping.email)}</strong> to confirm details and arrange wire transfer.</p>
+            <div class="form-actions" style="justify-content:center;">
+              <a href="account.html" class="btn btn-primary">View My Orders</a>
+              <a href="shop.html" class="btn btn-outline">Continue Shopping</a>
+            </div>
+          </div>
+        `;
+      };
+    })();
+  </script>
+</body>
+</html>
